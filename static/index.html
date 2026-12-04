@@ -1,0 +1,490 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Anomaly detection — SKAB</title><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script><style>
+*{box-sizing:border-box;margin:0;padding:0} :root{--bg:#f5f6f7;--surface:#fff;--border:#dce0e3;--text:#24292e;--muted:#64707a;--accent:#345c75;--red:#a73535;--green:#327052;--yellow:#866621;--mono:Consolas,monospace}
+body{font:13px Arial,sans-serif;color:var(--text);background:var(--bg);overflow:hidden}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100dvh;display:grid;grid-template:42px minmax(0,1fr)/238px minmax(0,1fr)}header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:white;border-bottom:1px solid var(--border)}.logo{font-weight:600;font-size:15px}.logo-tag{font-size:12px;font-weight:400;color:var(--muted);margin-left:12px}.header-right,.status-badge{display:flex;align-items:center;gap:8px}.header-right{gap:18px;font-size:11px}.dot{width:6px;height:6px;border-radius:50%;background:#aaa}.dot.ok{background:var(--green)}.dot.error{background:var(--red)}
+aside{padding:12px;border-right:1px solid var(--border);background:white;min-height:0;display:flex;flex-direction:column;gap:12px}section.controls{border-bottom:1px solid var(--border);padding-bottom:12px;min-width:0}.section-title{font-weight:600;margin-bottom:8px}label{display:block;font-size:11px;color:var(--muted);margin:6px 0 4px}select,input[type=number]{display:block;width:100%;min-width:0;height:29px;padding:4px 6px;border:1px solid var(--border);border-radius:3px;background:white;color:var(--text);text-overflow:ellipsis}option{font-size:12px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{width:100%;height:30px;margin-top:7px;border:1px solid var(--border);border-radius:3px;background:#f4f5f6;color:var(--text);font-weight:600}.btn:hover:not(:disabled){background:#e9edef}.btn-primary{background:var(--accent);color:white;border-color:var(--accent)}.btn-primary:hover:not(:disabled){background:#294b60}.upload-area{position:relative;padding:9px;border:1px dashed #9aa6ae;border-radius:3px;text-align:center;font-size:12px}.upload-area.drag{background:#edf2f5}.upload-area input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.upload-area:focus-within{outline:2px solid var(--accent)}#fileList{height:15px;margin-top:5px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hint{font-size:11px;color:var(--muted);line-height:1.4;margin-top:5px}.spinner{display:none}.loading .spinner{display:inline-block;width:10px;height:10px;border:1px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;margin-right:5px}@keyframes spin{to{transform:rotate(360deg)}}
+main{padding:10px;min-height:0;min-width:0;display:grid;grid-template-rows:68px minmax(0,1.25fr) minmax(0,1fr) 90px;gap:9px}.overview{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--border);background:white;border-radius:4px}.stat,.metric-card{padding:10px;min-width:0;border-right:1px solid var(--border)}.metric-card:last-child{border:0}.stat-label,.metric-info .label{font-size:10px;color:var(--muted);white-space:nowrap}.stat-value,.metric-info .value{font-size:23px;font-variant-numeric:tabular-nums;margin-top:4px;line-height:1}.stat-sub{font-size:10px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.metrics-row{display:contents!important}.panel{background:white;border:1px solid var(--border);border-radius:4px;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}.panel-header{height:32px;flex-shrink:0;padding:0 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}.panel-title{font-weight:600;font-size:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.panel-meta{font-size:10px;color:var(--muted);white-space:nowrap}.panel-body{flex:1;min-height:0;padding:5px 8px}.chart-wrap,.chart-wrap-sm{position:relative;height:100%;min-height:0}.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;min-height:0}.mini{border:1px solid var(--border);background:white;border-radius:3px;padding:2px 6px;font-size:11px}.pager{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:10px;color:var(--muted)}.table-wrap{flex:1;min-height:0;overflow:hidden}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}th,td{text-align:left;padding:6px;border-bottom:1px solid #eef0f2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}th{font-size:10px;color:var(--muted);font-weight:400}th:first-child{width:39%}th:nth-child(2){width:13%}th:nth-child(3){width:25%}.badge{font-size:10px}.badge-red{color:var(--red)}.badge-yellow{color:var(--yellow)}.badge-green{color:var(--green)}.sev-bar{display:flex;gap:5px;align-items:center}.sev-fill{display:none}.empty{padding:12px;text-align:center;color:var(--muted)}.log{overflow:hidden;height:100%;font:11px/18px var(--mono)}.log-line{display:flex;gap:10px;min-width:0}.log-line>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log-time{color:var(--muted);flex-shrink:0}.log-ok,.log-info{color:var(--text)}.log-err{color:var(--red)}.log-warn{color:var(--yellow)}
+@media(max-height:720px){aside{gap:8px;padding:9px}section.controls{padding-bottom:8px}.section-title{margin-bottom:5px}main{grid-template-rows:62px minmax(0,1.2fr) minmax(0,1fr) 82px;gap:7px}.stat,.metric-card{padding:7px}.btn{height:28px;margin-top:5px}label{margin-top:4px}.hint{font-size:10px}}
+@media(max-width:1100px){.app{grid-template-columns:210px minmax(0,1fr)}.logo-tag{display:none}.stat,.metric-card{padding:7px}.stat-value,.metric-info .value{font-size:20px}.panel-title{font-size:11px}}
+
+/* Comfortable desktop layout, without shadows or decorative gradients. */
+:root{--bg:#f3f5f4;--border:#e1e6e3;--text:#293a34;--muted:#64756e;--accent:#3d6b5b;--red:#b15c52;--green:#477562;--yellow:#997849;--mono:"Segoe UI",Arial,sans-serif}
+body{font-family:"Segoe UI",Arial,sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+.app{grid-template:48px minmax(0,1fr)/248px minmax(0,1fr)}header{padding:0 20px}.logo{font-size:16px;letter-spacing:-.3px}.logo-tag{letter-spacing:0}.status-badge{background:#f4f7f5;border-radius:12px;padding:4px 9px}.header-right{gap:8px}
+aside{padding:16px 14px;gap:15px;background:#fbfcfb}.section-title{font-size:13px;letter-spacing:.1px;margin-bottom:9px}section.controls{padding-bottom:15px}label{font-size:12px;color:#596b62;margin-bottom:5px}select,input[type=number]{height:32px;border-radius:6px;padding:4px 8px;font-size:12px}.btn{height:32px;border-radius:6px;font-weight:500;background:#eef3ef;border-color:#dce5df}.btn:hover:not(:disabled){background:#e3ece6}.btn-primary{background:var(--accent);border-color:var(--accent);color:white}.btn-primary:hover:not(:disabled){background:#315747}.upload-area{padding:12px 8px;background:#f4f7f4;border-color:#b6c8bd;border-radius:7px;line-height:1.5}.hint{color:#6b7b73;line-height:1.5}#fileList{font-size:11px}
+main{padding:12px;gap:12px;grid-template-rows:78px minmax(0,1.25fr) minmax(0,1fr) 96px}.overview{border-radius:9px}.stat,.metric-card{padding:12px;border-right-color:#edf0ed}.stat-label,.metric-info .label{font-size:11px}.stat-value,.metric-info .value{font-size:25px;font-weight:500;letter-spacing:-.5px}.stat-sub{font-size:10px;margin-top:5px}.metric-card{background:#f7faf7}.metric-card:last-child{border-radius:0 9px 9px 0}.panel{border-radius:9px}.panel-header{height:36px;padding:0 12px;border-bottom-color:#edf0ed}.panel-title{font-size:13px;font-weight:600}.panel-meta{font-size:11px}.panel-body{padding:7px 10px}.two-col{gap:12px}.mini{border-radius:5px;padding:2px 7px;color:var(--muted);min-width:23px}.mini:hover:not(:disabled){background:#eef3ef}.pager{font-size:11px;gap:6px}table{font-size:12px}th,td{padding:7px 8px;height:32px}th{font-size:11px;background:#fafcfb}tbody tr:nth-child(even){background:#fafcfb}.log{font-size:12px;line-height:20px}.log-time{font-variant-numeric:tabular-nums;color:#819087}.log-line{gap:14px}
+@media(max-height:780px){.app{grid-template-rows:42px minmax(0,1fr)}aside{padding:10px 12px;gap:9px}section.controls{padding-bottom:9px}.section-title{margin-bottom:6px}.upload-area{padding:8px}.btn,select,input[type=number]{height:29px}.hint{font-size:10px}.btn{margin-top:5px}label{margin:4px 0}.panel-header{height:32px}main{padding:9px;gap:9px;grid-template-rows:68px minmax(0,1.2fr) minmax(0,1fr) 86px}.stat,.metric-card{padding:8px}.stat-value,.metric-info .value{font-size:23px}.two-col{gap:9px}}
+@media(max-width:1150px){.app{grid-template-columns:222px minmax(0,1fr)}.logo-tag{display:none}.stat,.metric-card{padding:8px}.stat-value,.metric-info .value{font-size:21px}.panel-title{font-size:12px}.stat-label,.metric-info .label{font-size:10px}}
+
+/* Put detection quality ahead of secondary database counters. */
+:root{--bg:#f2f5fa;--border:#dce3ed;--text:#1e2c42;--muted:#62718a;--accent:#245fcd;--green:#23806a;--red:#ca524b;--yellow:#af7828}
+aside{background:#fff}.status-badge{background:#f0f4fa}.hint,label{color:#62718a}.btn{background:#edf3ff;border-color:#ccdaf3;color:#254f93}.btn:hover:not(:disabled){background:#dfebff}.btn-primary{background:#245fcd;border-color:#245fcd;color:white}.btn-primary:hover:not(:disabled){background:#194eaf}.upload-area{background:#f5f8ff;border-color:#a7bce2}.metric-card{background:transparent}.log-time{color:#718099}
+main{grid-template-rows:65px 85px minmax(0,1.25fr) minmax(0,1fr) 90px;gap:10px}.overview{grid-template-columns:repeat(4,minmax(0,1fr));background:#fff}.stat{padding:8px 14px}.stat:last-child{border-right:0}.stat-value{font-size:22px}.stat-sub{display:inline;margin-left:8px}.stat-value{display:inline-block}.stat-label{margin-bottom:3px}.quality-panel{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:stretch;border:1px solid #b9ceef;border-left:4px solid #245fcd;border-radius:9px;background:#edf4ff;min-width:0}.quality-heading{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px 16px}.quality-heading strong{font-size:14px;color:#244572}.quality-heading span{font-size:11px;color:#5c7294}.metrics-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0}.metric-card{display:flex;align-items:center;padding:10px 20px;border:0;border-left:1px solid #d4e1f5}.metric-info .label{font-size:12px;font-weight:600;color:#3f587d}.metric-info .value{font-size:32px;font-weight:600;letter-spacing:-.8px;color:#205ac4;margin-top:2px}.metric-card:last-child{background:#dfeaff;border-left:1px solid #c8daf6;border-radius:0 8px 8px 0}.metric-card:last-child .value{color:#1646a0}.panel-header{border-bottom-color:#e9eef6}.panel-title{color:#263c5b}th{background:#f5f8fc;color:#5c6f89}tbody tr:nth-child(even){background:#f8faff}.mini:hover:not(:disabled){background:#eaf1fd}
+@media(max-height:780px){main{grid-template-rows:56px 73px minmax(0,1.2fr) minmax(0,1fr) 76px;gap:8px}.stat{padding:6px 12px}.stat-value{font-size:20px}.quality-panel{grid-template-columns:165px minmax(0,1fr)}.metric-card{padding:7px 16px}.metric-info .value{font-size:29px}.panel-header{height:29px}.panel-body{padding:4px 8px}.quality-heading{padding:8px 12px}}
+@media(max-width:1100px){.quality-panel{grid-template-columns:140px minmax(0,1fr)}.quality-heading{padding:8px 10px}.quality-heading strong{font-size:13px}.metric-card{padding:8px 12px}.stat-sub{font-size:9px}}
+
+#eventsPanel th:first-child{width:29%}#eventsPanel th:nth-child(2){width:10%}#eventsPanel th:nth-child(3){width:14%}#eventsPanel th:nth-child(4){width:12%}#eventsPanel th:nth-child(5){width:35%}
+.fault-link{border:0;background:none;color:var(--accent);font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+#diagnosisDialog{margin:auto;width:min(540px,calc(100vw - 32px));max-height:85vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:20px;color:var(--text);background:white;box-shadow:0 12px 40px #172d4c33}
+#diagnosisDialog::backdrop{background:#15243b66}.diagnosis-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.diagnosis-heading h2{font-size:17px}.diagnosis-label{font-size:12px;color:var(--muted);margin-top:16px;margin-bottom:5px}#diagnosisType{font-size:16px;font-weight:600}#diagnosisContext,#diagnosisNote,#diagnosisConfidence{font-size:12px;line-height:1.6;color:var(--muted)}.sensor-row{display:grid;grid-template-columns:minmax(0,1fr) 55px;gap:4px 12px;margin:12px 0}.sensor-row progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--accent)}.sensor-value{text-align:right;font-variant-numeric:tabular-nums}#diagnosisNote{margin-top:12px}
+</style></head><body><div class="app">
+<header><div class="logo">Anomaly detection<span class="logo-tag">Equipment monitoring · SKAB</span></div><div class="header-right"><div class="status-badge"><span class="dot" id="apiDot"></span><span id="apiStatus">Connecting…</span></div><div class="status-badge"><span class="dot" id="modelDot"></span><span id="modelStatus">Checking models…</span></div></div></header>
+<aside>
+<section class="controls"><div class="section-title">1. Upload data</div><div class="upload-area" id="dropZone"><input aria-label="Choose CSV files" type="file" id="csvFiles" multiple accept=".csv">Choose CSV files or drop them here</div><div id="fileList">No files selected</div><button class="btn" onclick="doIngest()" id="btnIngest"><span class="spinner"></span>Upload files</button></section>
+<section class="controls"><div class="section-title">2. Train model</div><label for="trainFile">Training dataset</label><select id="trainFile"><option value="">No datasets uploaded</option></select><input id="trainN" type="hidden" value="300"><p class="hint">Uses normal observations only.</p><button class="btn" onclick="doTrain()" id="btnTrain"><span class="spinner"></span>Train model</button></section>
+<section class="controls"><div class="section-title">3. Detect anomalies</div><label for="scoreFile">Analysis dataset</label><select id="scoreFile"><option value="">No datasets uploaded</option></select><div class="pair"><div><label for="scoreThresh">Score threshold</label><input type="number" id="scoreThresh" value="0.1" min="0" step="0.1"></div><div><label for="minEvent">Min. event points</label><input type="number" id="minEvent" value="3" min="1" max="200"></div></div><button class="btn btn-primary" onclick="doScore()" id="btnScore"><span class="spinner"></span>Run detection</button></section>
+<section><div class="section-title">4. Explore results</div><label for="vizFile">Dataset</label><select id="vizFile" onchange="refreshView()"><option value="">No datasets uploaded</option></select><button class="btn" onclick="refreshView()">Refresh results</button><p class="hint">Charts, events and metrics use the selected dataset. Counts cover all data.</p></section>
+</aside><main><div class="overview">
+<div class="stat"><div class="stat-label">Raw points</div><div class="stat-value" id="sRaw">—</div><div class="stat-sub" id="sFiles">—</div></div>
+<div class="stat"><div class="stat-label">Scored points</div><div class="stat-value" id="sScored">—</div><div class="stat-sub" id="sAnomPct">across all data</div></div>
+<div class="stat"><div class="stat-label">Events</div><div class="stat-value" id="sEvents">—</div><div class="stat-sub">across all data</div></div>
+<div class="stat"><div class="stat-label">GT anomalies</div><div class="stat-value" id="sGT">—</div><div class="stat-sub" id="sGTPct">—</div></div>
+</div>
+<section class="quality-panel" aria-label="Detection quality"><div class="quality-heading"><strong>Detection quality</strong><span>Selected dataset</span></div><div class="metrics-row" id="metricsRow"><div class="metric-card"><div class="metric-info" title="Selected dataset"><div class="label">Precision</div><div class="value" id="mPrecision">—</div></div></div><div class="metric-card"><div class="metric-info" title="Selected dataset"><div class="label">Recall</div><div class="value" id="mRecall">—</div></div></div><div class="metric-card"><div class="metric-info" title="Selected dataset"><div class="label">F1-score</div><div class="value" id="mF1">—</div></div></div></div></section>
+<div class="panel"><div class="panel-header"><div class="panel-title" title="Accelerometer1RMS — time series with uncertainty interval">Time series with uncertainty interval · Accelerometer1RMS</div><div class="panel-meta" id="chartMeta">Select a dataset</div></div><div class="panel-body"><div class="chart-wrap"><canvas id="mainChart"></canvas></div></div></div>
+<div class="two-col"><div class="panel"><div class="panel-header"><div class="panel-title">Anomaly Score</div></div><div class="panel-body"><div class="chart-wrap-sm"><canvas id="scoreChart"></canvas></div></div></div><div class="panel" id="eventsPanel"><div class="panel-header"><div class="panel-title">Anomalous events</div><div class="pager"><button class="mini" aria-label="Previous events" onclick="eventPage--;renderEvents()" id="eventPrev">‹</button><span id="eventPageLabel">0 / 0</span><button class="mini" aria-label="Next events" onclick="eventPage++;renderEvents()" id="eventNext">›</button></div></div><div class="table-wrap"><table><thead><tr><th>Start time</th><th>Points</th><th>Severity</th><th>Level</th><th>Suspected fault</th></tr></thead><tbody id="eventsBody"></tbody></table></div></div></div>
+<div class="panel"><div class="panel-header"><div class="panel-title">Operation log</div><div class="pager"><button class="mini" aria-label="Older entries" onclick="logPage++;renderLog()" id="logPrev">‹</button><span id="logPageLabel">0 / 0</span><button class="mini" aria-label="Newer entries" onclick="logPage--;renderLog()" id="logNext">›</button><button class="mini" onclick="logEntries=[];renderLog()">Clear</button></div></div><div class="panel-body"><div class="log" id="log" role="log" aria-live="polite"></div></div></div>
+</main></div>
+<dialog id="diagnosisDialog" aria-labelledby="diagnosisTitle">
+  <div class="diagnosis-heading"><h2 id="diagnosisTitle">Event diagnosis</h2><button class="mini" type="button" onclick="document.getElementById('diagnosisDialog').close()" aria-label="Close diagnosis">Close</button></div>
+  <p id="diagnosisContext"></p>
+  <div class="diagnosis-label">Suspected fault</div><p id="diagnosisType"></p>
+  <div class="diagnosis-label">Leading sensor contributions</div><div id="diagnosisSensors"></div>
+  <p id="diagnosisConfidence"></p><p id="diagnosisNote"></p>
+</dialog>
+<script>
+// ── Logging ──
+let logEntries=[],logPage=0;
+function log(msg,type='info'){logEntries.push({msg,type,time:new Date().toTimeString().slice(0,8)});logPage=0;renderLog();}
+function renderLog(){const box=document.getElementById('log');const size=Math.max(1,Math.floor(box.clientHeight/20));const pages=Math.ceil(logEntries.length/size);logPage=Math.max(0,Math.min(logPage,pages-1));box.replaceChildren();const end=logEntries.length-logPage*size;logEntries.slice(Math.max(0,end-size),end).forEach(e=>{const row=document.createElement('div');row.className='log-line';const time=document.createElement('span');time.className='log-time';time.textContent=e.time;const msg=document.createElement('span');msg.className='log-'+e.type;msg.textContent=e.msg;msg.title=e.msg;row.append(time,msg);box.append(row);});document.getElementById('logPageLabel').textContent=pages?`${logPage+1} / ${pages}`:'0 / 0';document.getElementById('logPrev').disabled=logPage>=pages-1;document.getElementById('logNext').disabled=logPage===0;}
+
+// ── API ──
+async function api(method, path, params = {}, body = null) {
+  const url = new URL(path, location.origin);
+  Object.entries(params).forEach(([k, v]) => v !== '' && url.searchParams.set(k, v));
+  const opts = { method };
+  if (body) opts.body = body;
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({ detail: r.statusText }));
+    throw new Error(e.detail || JSON.stringify(e));
+  }
+  return r.json();
+}
+
+// ── Button loading state ──
+function setLoading(id, loading) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  btn.disabled = loading;
+  btn.classList.toggle('loading', loading);
+}
+
+// ── File list ──
+document.getElementById('csvFiles').addEventListener('change', function () {
+  const names = Array.from(this.files).map(f => f.name).join(', ');
+  document.getElementById('fileList').textContent = names || 'No files selected'; document.getElementById('fileList').title=names;
+});
+
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  document.getElementById('csvFiles').files = e.dataTransfer.files;
+  const names = Array.from(e.dataTransfer.files).map(f => f.name).join(', ');
+  document.getElementById('fileList').textContent = names; document.getElementById('fileList').title=names;
+});
+
+// ── Health ──
+async function checkHealth() {
+  try {
+    const d = await api('GET', '/health');
+    document.getElementById('apiDot').className    = 'dot ok';
+    document.getElementById('apiStatus').textContent = 'Connected';
+    const ready = d.models_ready;
+    document.getElementById('modelDot').className    = `dot ${ready ? 'ok' : 'error'}`;
+    document.getElementById('modelStatus').textContent = ready ? 'Models ready' : 'Training needed';
+  } catch {
+    document.getElementById('apiDot').className    = 'dot error';
+    document.getElementById('apiStatus').textContent = 'Disconnected';
+  }
+}
+
+// ── Stats ──
+async function loadStats() {
+  try {
+    const s = await api('GET', '/stats');
+    document.getElementById('sRaw').textContent    = s.raw_points.toLocaleString("en-US");
+    document.getElementById('sScored').textContent = s.scored_points.toLocaleString("en-US");
+    document.getElementById('sEvents').textContent = s.events.toLocaleString("en-US");
+    document.getElementById('sGT').textContent     = s.ground_truth_anomalies.toLocaleString("en-US");
+    document.getElementById('sGTPct').textContent  = `${s.ground_truth_anomaly_pct}% of all points`;
+    if (s.per_file?.length) {
+      document.getElementById('sFiles').textContent = `${s.per_file.length} datasets`; fillDatasets(s.per_file);
+    }
+  } catch(e) { log(e.message, 'err'); }
+}
+
+// ── Ingest ──
+async function doIngest() {
+  const input = document.getElementById('csvFiles');
+  if (!input.files.length) { log('Choose CSV files first', 'warn'); return; }
+  setLoading('btnIngest', true);
+  log(`Uploading ${input.files.length} file(s)…`, 'info');
+  const fd = new FormData();
+  for (const f of input.files) fd.append('files', f);
+  try {
+    const r = await api('POST', '/ingest', {}, fd);
+    log(`✓ Added ${r.total_inserted} rows (${r.total_skipped} duplicates skipped)`, 'ok');
+    r.files.forEach(f => log(`  ${f.file}: +${f.inserted}`, 'info'));
+    await loadStats();
+  } catch(e) { log(`✗ ${e.message}`, 'err'); }
+  finally { setLoading('btnIngest', false); }
+}
+
+// ── Train ──
+async function doTrain() {
+  if(!document.getElementById('trainFile').value){log('Select a training dataset','warn');return;}
+  setLoading('btnTrain', true);
+  log('Training quantile models…', 'info');
+  const p = { n_estimators: document.getElementById('trainN').value };
+  const f = document.getElementById('trainFile').value.trim();
+  if (f) p.source_file = f;
+  try {
+    const r = await api('POST', '/train', p);
+    log(`✓ Trained on ${r.train_rows} rows`, 'ok');
+    Object.entries(r.models).forEach(([k, v]) =>
+      log(`  ${k}: ${v.n_estimators_used} trees, pinball loss=${v.final_pinball_loss}`, 'info')
+    );
+    await checkHealth();
+  } catch(e) { log(`✗ ${e.message}`, 'err'); }
+  finally { setLoading('btnTrain', false); }
+}
+
+// ── Score ──
+async function doScore() {
+  if(!document.getElementById('scoreFile').value){log('Select an analysis dataset','warn');return;}
+  for(const id of ['minEvent','scoreThresh']){if(!document.getElementById(id).reportValidity())return;}
+  setLoading('btnScore', true);
+  log('Running anomaly detection…', 'info');
+  const p = {
+    min_event_len:   document.getElementById('minEvent').value,
+    score_threshold: document.getElementById('scoreThresh').value,
+  };
+  const f = document.getElementById('scoreFile').value.trim();
+  if (f) p.source_file = f;
+  try {
+    const r = await api('POST', '/score', p);
+    rememberDiagnostics(f, r.fault_diagnostics);
+    log(`✓ Scored ${r.scored_points} points | events: ${r.events_created} | anomalies: ${r.score_summary.share_anomalous}%`, 'ok');
+    if (r.metrics_vs_ground_truth) {
+      const m = r.metrics_vs_ground_truth;
+      log(`  Precision=${m.precision}  Recall=${m.recall}  F1=${m.f1}  (TP=${m.tp} FP=${m.fp} FN=${m.fn})`, 'ok');
+      showMetrics(m);
+    }
+    await loadStats();
+    document.getElementById('vizFile').value=f; syncTitles();
+    await refreshView();
+  } catch(e) { log(`✗ ${e.message}`, 'err'); }
+  finally { setLoading('btnScore', false); }
+}
+
+// ── Metrics ──
+function showMetrics(m) {
+  document.getElementById('metricsRow').style.display = 'grid';
+  document.getElementById('mPrecision').textContent = m.precision.toFixed(3);
+  document.getElementById('mRecall').textContent    = m.recall.toFixed(3);
+  document.getElementById('mF1').textContent        = m.f1.toFixed(3);
+}
+
+// ── Charts ──
+let mainChart = null, scoreChart = null;
+
+async function loadChart() {
+  const f = document.getElementById('vizFile').value.trim();
+  log('Loading chart data…', 'info');
+  try {
+    const params = { limit: 100000 };
+    if (f) params.source_file = f;
+    const data = await api('GET', '/series', params);
+    if(mainChart){mainChart.destroy();mainChart=null;}if(scoreChart){scoreChart.destroy();scoreChart=null;}
+    document.getElementById('chartMeta').textContent=data.length?`${data.length} points`:'No scored points';
+    if (!data.length) { clearMetrics(); log('No detection results for this dataset yet', 'warn'); return; }
+    const tp=data.filter(d=>d.label===1&&d.is_anomaly===1).length, fp=data.filter(d=>d.label!==1&&d.is_anomaly===1).length, fn=data.filter(d=>d.label===1&&d.is_anomaly!==1).length;
+    showMetrics({precision:tp+fp?tp/(tp+fp):0,recall:tp+fn?tp/(tp+fn):0,f1:2*tp+fp+fn?2*tp/(2*tp+fp+fn):0});
+
+    const labels = data.map((_, i) => i);  // sample index
+    const y    = data.map(d => d.y);
+    const yhat = data.map(d => d.yhat);
+    const q05  = data.map(d => d.q05);
+    const q95  = data.map(d => d.q95);
+    const scores = data.map(d => d.score);
+
+    document.getElementById('chartMeta').textContent = `${data.length} points`;
+
+    // ── Main chart ──
+    if (mainChart) mainChart.destroy();
+    const ctx = document.getElementById('mainChart').getContext('2d');
+
+    // Build filled band dataset
+    mainChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'q95',
+            data: q95,
+            borderColor: 'transparent',
+            backgroundColor: 'rgba(55,112,211,0.13)',
+            fill: '+1',
+            pointRadius: 0, tension: 0.2,
+          },
+          {
+            label: 'q05',
+            data: q05,
+            borderColor: 'transparent',
+            backgroundColor: 'rgba(55,112,211,0.13)',
+            fill: false,
+            pointRadius: 0, tension: 0.2,
+          },
+          {
+            label: 'Prediction (q50)',
+            data: yhat,
+            borderColor: '#4f83d5',
+            borderWidth: 1.2,
+            borderDash: [4, 3],
+            fill: false,
+            pointRadius: 0, tension: 0.2,
+          },
+          {
+            label: 'Observed',
+            data: y,
+            borderColor: '#1c1917',
+            borderWidth: 1.5,
+            fill: false,
+            pointRadius: 0, tension: 0.2,
+          },
+          {
+            label: 'Detected anomaly',
+            data: data.map(d => d.is_anomaly ? d.y : null),
+            borderColor: 'transparent',
+            backgroundColor: '#c6534f',
+            pointRadius: 2,
+            showLine: false,
+          },
+          {
+            label: 'Ground truth',
+            data: data.map(d => d.label === 1 ? d.y : null),
+            borderColor: 'transparent',
+            backgroundColor: 'rgba(211,151,50,0.7)',
+            pointRadius: 2,
+            pointStyle: 'triangle',
+            showLine: false,
+          },
+        ]
+      },
+      options: chartOpts('Accelerometer1RMS')
+    });
+
+    // ── Score chart ──
+    if (scoreChart) scoreChart.destroy();
+    const ctx2 = document.getElementById('scoreChart').getContext('2d');
+    scoreChart = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Score',
+          data: scores,
+          backgroundColor: scores.map(s =>
+            s > 1.0 ? 'rgba(204,83,76,0.8)' : s > 0.2 ? 'rgba(211,151,50,0.7)' : 'rgba(61,116,210,0.6)'
+          ),
+          borderRadius: 1, barPercentage: 0.95,
+        }]
+      },
+      options: chartOpts('Anomaly score', true)
+    });
+
+    log(`✓ Chart updated: ${data.length} points`, 'ok');
+  } catch(e) { log(`✗ ${e.message}`, 'err'); }
+}
+
+function chartOpts(yLabel, isBar = false) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    animation: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        labels: { color: '#78716c', font: { family: 'Segoe UI', size: 10 }, boxWidth: 10, padding: 7 }
+      },
+      tooltip: {
+        backgroundColor: '#1c1917', borderColor: '#44403c', borderWidth: 1,
+        titleColor: '#eaf0f7', bodyColor: '#e3eae5',
+        titleFont: { family: 'Segoe UI', size: 11 },
+        bodyFont:  { family: 'Segoe UI', size: 10 },
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: '#62718a', font: { family: 'Segoe UI', size: 10 }, maxTicksLimit: 10 },
+        grid: { color: '#eaf0f7' },
+        title: { display: true, text: 'Sample index', color: '#62718a', font: { size: 10 } }
+      },
+      y: {
+        ticks: { color: '#62718a', font: { family: 'Segoe UI', size: 10 } },
+        grid: { color: '#eaf0f7' },
+        title: { display: true, text: yLabel, color: '#62718a', font: { size: 10 } }
+      }
+    }
+  };
+}
+
+// ── Events ──
+let allEvents = [], eventPage = 0;
+let eventRequest = 0;
+const diagnostics = new Map();
+const faultNames = {
+  rotor_imbalance_sharp: 'Rotor imbalance (sharp)',
+  rotor_imbalance_linear: 'Rotor imbalance (gradual)',
+  cavitation: 'Cavitation',
+  valve_or_leak: 'Valve fault or leak',
+  unknown: 'Undetermined'
+};
+
+function faultName(type) {
+  return faultNames[type] || type || 'Not available';
+}
+
+function diagnosticKey(file, time, points, type) {
+  return JSON.stringify([file, time, Number(points), type]);
+}
+
+function rememberDiagnostics(file, items) {
+  // Detailed contributions are returned by /score, not /events.
+  diagnostics.clear();
+  document.getElementById('diagnosisDialog').close();
+  for (const d of items || []) {
+    diagnostics.set(diagnosticKey(file, d.start_ts, d.points, d.fault_type), d);
+  }
+}
+
+function showDiagnosis(event) {
+  const d = diagnostics.get(diagnosticKey(
+    event.source_file, event.start_ts, event.points, event.anomaly_type
+  ));
+  document.getElementById('diagnosisContext').textContent =
+    `${event.source_file || 'Dataset'} · ${(event.start_ts || '').replace('T', ' ')} · ${event.points} points`;
+  document.getElementById('diagnosisType').textContent = faultName(event.anomaly_type);
+  const sensors = document.getElementById('diagnosisSensors');
+  sensors.replaceChildren();
+  document.getElementById('diagnosisConfidence').textContent = '';
+
+  if (!d) {
+    sensors.textContent = 'Sensor contributions are not stored by the server. Select this dataset under Detect anomalies and run detection to view them.';
+  } else {
+    for (const sensor of d.top_sensors || []) {
+      const row = document.createElement('div');
+      row.className = 'sensor-row';
+      const name = document.createElement('span');
+      name.textContent = sensor.sensor;
+      const value = document.createElement('span');
+      value.className = 'sensor-value';
+      value.textContent = `${(sensor.contribution * 100).toFixed(1)}%`;
+      const bar = document.createElement('progress');
+      bar.max = 1;
+      bar.value = sensor.contribution;
+      bar.setAttribute('aria-label', `${sensor.sensor} contribution`);
+      row.append(name, value, bar);
+      sensors.append(row);
+    }
+    if (!sensors.childElementCount) sensors.textContent = 'No dominant sensor contributions were identified.';
+    if (Number.isFinite(d.confidence)) {
+      document.getElementById('diagnosisConfidence').textContent =
+        `Rule-based confidence: ${d.confidence.toFixed(3)} (not a probability).`;
+    }
+  }
+  document.getElementById('diagnosisNote').textContent =
+    'The fault type is an interpretation based on diagnostic rules, not a confirmed cause. Contributions are relative mean weighted sensor scores; only the leading sensors are shown. The main chart displays Accelerometer1RMS only.';
+  document.getElementById('diagnosisDialog').showModal();
+}
+
+async function loadEvents() {
+  const request = ++eventRequest;
+  const file = document.getElementById('vizFile').value;
+  document.getElementById('diagnosisDialog').close();
+  try {
+    const events = await api('GET', '/events', {limit: 1000, source_file: file});
+    if (request !== eventRequest) return;
+    allEvents = events;
+    eventPage = 0;
+    renderEvents();
+  } catch (e) {
+    if (request !== eventRequest) return;
+    allEvents = [];
+    renderEvents();
+    log(e.message, 'err');
+  }
+}
+
+function renderEvents() {
+  const tbody = document.getElementById('eventsBody');
+  const height = document.querySelector('#eventsPanel .table-wrap').clientHeight;
+  const size = Math.max(1, Math.floor((height - 32) / 32));
+  const pages = Math.ceil(allEvents.length / size);
+  eventPage = Math.max(0, Math.min(eventPage, pages - 1));
+  tbody.replaceChildren();
+
+  for (const e of allEvents.slice(eventPage * size, (eventPage + 1) * size)) {
+    const row = document.createElement('tr');
+    const vals = [
+      (e.start_ts || '').slice(0, 19).replace('T', ' '),
+      e.points,
+      Number(e.severity).toFixed(2),
+      e.max_score > 2 ? 'High' : e.max_score > .5 ? 'Medium' : 'Low'
+    ];
+    for (const v of vals) {
+      const td = document.createElement('td');
+      td.textContent = v;
+      td.title = String(v);
+      row.append(td);
+    }
+    const td = document.createElement('td');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fault-link';
+    button.textContent = faultName(e.anomaly_type);
+    button.title = `${faultName(e.anomaly_type)} — view diagnosis`;
+    button.setAttribute('aria-label', `View diagnosis: ${faultName(e.anomaly_type)}, ${e.start_ts}`);
+    button.addEventListener('click', () => showDiagnosis(e));
+    td.append(button);
+    row.append(td);
+    tbody.append(row);
+  }
+  if (!allEvents.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">No events for this dataset</td></tr>';
+  }
+  document.getElementById('eventPageLabel').textContent = pages ? `${eventPage + 1} / ${pages}` : '0 / 0';
+  document.getElementById('eventPrev').disabled = eventPage === 0;
+  document.getElementById('eventNext').disabled = eventPage >= pages - 1;
+}
+function syncTitles(){for(const id of ['trainFile','scoreFile','vizFile']){const el=document.getElementById(id);el.title=el.value;}}
+function fillDatasets(files){for(const id of ['trainFile','scoreFile','vizFile']){const el=document.getElementById(id),previous=el.value;el.replaceChildren();files.filter(f=>f.file).forEach(f=>el.add(new Option(f.file,f.file)));if([...el.options].some(o=>o.value===previous))el.value=previous;else if(id==='trainFile'){const normal=files.find(f=>/anomaly-free\.csv$/i.test(f.file));if(normal)el.value=normal.file;}else{const test=files.find(f=>f.file&&!/anomaly-free\.csv$/i.test(f.file));if(test)el.value=test.file;}el.onchange=id==='vizFile'?()=>{syncTitles();refreshView();}:syncTitles;}syncTitles();}
+function clearMetrics(){for(const id of ['mPrecision','mRecall','mF1'])document.getElementById(id).textContent='—';}
+async function refreshView(){if(!document.getElementById('vizFile').value)return;await Promise.all([loadChart(),loadEvents()]);}
+window.addEventListener('resize',()=>{renderEvents();renderLog();});
+
+// ── Init ──
+async function init() {
+  log('Ready to explore your data', 'info');
+  await checkHealth();
+  await loadStats();
+  await refreshView();
+  renderEvents();renderLog();
+  setInterval(checkHealth, 30000);
+}
+
+init();
+</script></body></html>
