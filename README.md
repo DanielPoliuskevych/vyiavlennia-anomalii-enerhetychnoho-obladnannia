@@ -1,4 +1,4 @@
-# ⚡ Energy Anomaly Detection MVP
+# Energy Anomaly Detection MVP
 
 > Інтелектуальний метод виявлення аномалій у роботі енергетичного об'єкта за даними моніторингу
 >
